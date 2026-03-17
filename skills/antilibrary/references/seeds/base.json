@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "name": "Base starter pack",
+    "version": "0.1.0",
+    "description": "Framework-agnostic failure patterns common across software projects",
+    "source": "Curated from practitioner experience",
+    "last_updated": "2026-03-16"
+  },
+  "decisions": [],
+  "failures": [
+    {
+      "id": "marketplace-cold-start",
+      "category": "business-model",
+      "tags": ["marketplace", "chicken-and-egg", "growth"],
+      "description": "Two-sided marketplaces fail because they need both supply and demand simultaneously",
+      "assumption_violated": "If I build a marketplace platform, both providers and consumers will adopt it",
+      "resolution": "Launch supply-constrained: onboard providers first in one area, then market to consumers. Start as a curated directory before adding transactions.",
+      "severity": "high",
+      "frequency": 40
+    },
+    {
+      "id": "premature-scaling-infra",
+      "category": "dx",
+      "tags": ["scaling", "infrastructure", "microservices", "over-engineering"],
+      "description": "Projects invest in scalable infrastructure (Kubernetes, microservices, event-driven architectures) before validating that anyone wants the product",
+      "assumption_violated": "The product will need to scale, so the infrastructure should be built for scale from day one",
+      "resolution": "Start with the simplest deployment that works (single server, monolith, managed platform). Scaling problems are good problems — they mean people are using your product. Solve them when they arrive.",
+      "severity": "high",
+      "frequency": 55
+    },
+    {
+      "id": "saas-invoicing-willingness-to-pay",
+      "category": "business-model",
+      "tags": ["saas", "invoicing", "freelancer", "pricing"],
+      "description": "Standalone invoicing tools for individual freelancers fail because free tools satisfy most users",
+      "assumption_violated": "Freelancers will pay monthly for a dedicated invoicing tool",
+      "resolution": "Bundle invoicing into a broader financial suite or integrate into platforms where freelancers already work.",
+      "severity": "high",
+      "frequency": 15
+    }
+  ],
+  "edges": [],
+  "unexplored": []
+}

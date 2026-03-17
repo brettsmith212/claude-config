@@ -1,0 +1,291 @@
+{
+  "meta": {
+    "name": "Next.js starter pack",
+    "version": "0.1.0",
+    "description": "Common failure patterns for Next.js applications",
+    "source": "Curated from Stack Overflow, GitHub issues, and practitioner experience",
+    "last_updated": "2026-03-16"
+  },
+  "decisions": [
+    {
+      "id": "app-router",
+      "category": "framework",
+      "tags": ["nextjs", "routing", "server-components", "rsc"],
+      "description": "Next.js App Router with React Server Components",
+      "alternatives": ["pages-router"],
+      "alpha": 64,
+      "beta": 25,
+      "notes": "Default for new Next.js projects. Powerful but complex mental model. Most failures involve misunderstanding the server/client boundary."
+    },
+    {
+      "id": "pages-router",
+      "category": "framework",
+      "tags": ["nextjs", "routing", "legacy", "stable"],
+      "description": "Next.js Pages Router (traditional approach)",
+      "alternatives": ["app-router"],
+      "alpha": 112,
+      "beta": 18,
+      "notes": "Mature and well-documented. Fewer surprises. Consider for projects that don't need streaming or server components."
+    },
+    {
+      "id": "prisma-orm",
+      "category": "database",
+      "tags": ["orm", "typescript", "postgresql", "mysql", "sqlite"],
+      "description": "Prisma ORM for database access",
+      "alternatives": ["drizzle-orm", "typeorm", "kysely"],
+      "alpha": 84,
+      "beta": 40,
+      "notes": "Excellent DX for prototyping. Known scaling issues in serverless. Migration management requires care in production."
+    },
+    {
+      "id": "drizzle-orm",
+      "category": "database",
+      "tags": ["orm", "typescript", "lightweight", "sql-like"],
+      "description": "Drizzle ORM — lightweight, SQL-like TypeScript ORM",
+      "alternatives": ["prisma-orm", "typeorm", "kysely"],
+      "alpha": 28,
+      "beta": 7,
+      "notes": "Lighter weight than Prisma. Better serverless compatibility. Less ecosystem tooling. Growing adoption."
+    },
+    {
+      "id": "vercel-deploy",
+      "category": "deployment",
+      "tags": ["vercel", "serverless", "edge", "cdn"],
+      "description": "Deploy to Vercel's serverless platform",
+      "alternatives": ["self-hosted", "aws-amplify", "cloudflare-pages", "railway"],
+      "alpha": 118,
+      "beta": 25,
+      "notes": "Seamless Next.js integration. Most failures involve serverless function limits, cold starts, or cost surprises at scale."
+    },
+    {
+      "id": "supabase",
+      "category": "database",
+      "tags": ["postgresql", "baas", "realtime", "auth", "storage"],
+      "description": "Supabase as backend-as-a-service",
+      "alternatives": ["firebase", "convex", "neon", "planetscale"],
+      "alpha": 62,
+      "beta": 22,
+      "notes": "Good for rapid prototyping. Auth and realtime included. Failures often emerge at scale or when combining realtime with complex queries."
+    },
+    {
+      "id": "nextauth",
+      "category": "auth",
+      "tags": ["authentication", "nextjs", "oauth", "jwt", "session"],
+      "description": "NextAuth.js (now Auth.js) for authentication",
+      "alternatives": ["clerk", "lucia", "supabase-auth", "custom-auth"],
+      "alpha": 72,
+      "beta": 35,
+      "notes": "Widely used but frequently causes confusion. Session management and callback configuration are common pain points. v5 migration broke many projects."
+    },
+    {
+      "id": "clerk-auth",
+      "category": "auth",
+      "tags": ["authentication", "managed", "oauth", "nextjs"],
+      "description": "Clerk for managed authentication",
+      "alternatives": ["nextauth", "lucia", "supabase-auth"],
+      "alpha": 38,
+      "beta": 8,
+      "notes": "Lower failure rate than NextAuth but vendor lock-in. Higher cost at scale. Good DX."
+    },
+    {
+      "id": "tailwind",
+      "category": "css",
+      "tags": ["css", "utility-first", "styling"],
+      "description": "Tailwind CSS for styling",
+      "alternatives": ["css-modules", "styled-components", "vanilla-extract"],
+      "alpha": 140,
+      "beta": 12,
+      "notes": "Very high success rate in Next.js projects. Rare failures usually involve purge/content configuration or conflicts with component libraries."
+    },
+    {
+      "id": "trpc",
+      "category": "api-design",
+      "tags": ["api", "typesafe", "rpc", "typescript"],
+      "description": "tRPC for end-to-end typesafe APIs",
+      "alternatives": ["rest-api", "graphql", "server-actions"],
+      "alpha": 42,
+      "beta": 15,
+      "notes": "Excellent DX when it works. Failures tend to involve setup complexity with App Router and confusion about where procedures run."
+    },
+    {
+      "id": "server-actions",
+      "category": "api-design",
+      "tags": ["nextjs", "api", "server", "forms", "mutations"],
+      "description": "Next.js Server Actions for mutations",
+      "alternatives": ["rest-api", "trpc", "graphql"],
+      "alpha": 30,
+      "beta": 18,
+      "notes": "Native to App Router. Simple for forms. Failures involve complex data flows, error handling, and revalidation timing."
+    },
+    {
+      "id": "stripe-payments",
+      "category": "payments",
+      "tags": ["payments", "billing", "subscriptions", "stripe"],
+      "description": "Stripe for payment processing",
+      "alternatives": ["lemonsqueezy", "paddle"],
+      "alpha": 95,
+      "beta": 20,
+      "notes": "Industry standard. Most failures are webhook-related: missed events, idempotency issues, and webhook endpoint configuration."
+    }
+  ],
+  "failures": [
+    {
+      "id": "prisma-connection-pool-serverless",
+      "category": "scaling",
+      "tags": ["prisma", "serverless", "connection-pooling"],
+      "description": "Prisma exhausts database connections in serverless environments due to each function instance opening its own connection pool",
+      "assumption_violated": "Prisma's built-in connection pooling is sufficient for serverless function concurrency",
+      "resolution": "Use PgBouncer, Prisma Accelerate, or Neon's serverless driver as a connection pooler",
+      "severity": "high",
+      "frequency": 34
+    },
+    {
+      "id": "rsc-hydration-mismatch",
+      "category": "compatibility",
+      "tags": ["app-router", "server-components", "hydration", "client-components"],
+      "description": "Hydration errors when client-side libraries are used in server components or when server/client boundaries are misdrawn",
+      "assumption_violated": "Existing React libraries work unchanged in the App Router's server component model",
+      "resolution": "Add 'use client' directives explicitly. Audit all imports in server components. Use dynamic imports for client-only libraries.",
+      "severity": "medium",
+      "frequency": 67
+    },
+    {
+      "id": "vercel-cold-start-latency",
+      "category": "performance",
+      "tags": ["vercel", "serverless", "cold-start", "latency"],
+      "description": "Serverless function cold starts cause unacceptable latency for time-sensitive operations",
+      "assumption_violated": "Vercel serverless functions are fast enough for all API routes including real-time or latency-sensitive endpoints",
+      "resolution": "Use edge runtime for latency-sensitive routes. Pre-warm functions. Consider moving latency-sensitive operations to a persistent server.",
+      "severity": "medium",
+      "frequency": 22
+    },
+    {
+      "id": "prisma-migration-drift",
+      "category": "deployment",
+      "tags": ["prisma", "migrations", "production", "schema"],
+      "description": "Prisma migrations fail or cause data issues when schema changes are applied to production databases with existing data",
+      "assumption_violated": "Prisma migrate works cleanly in production the same way it does in development",
+      "resolution": "Use prisma migrate deploy (not dev) in production. Test migrations against production-like data. Have a rollback plan. Consider manual migration review for destructive changes.",
+      "severity": "high",
+      "frequency": 28
+    },
+    {
+      "id": "nextauth-callback-confusion",
+      "category": "dx",
+      "tags": ["nextauth", "callbacks", "session", "jwt"],
+      "description": "NextAuth callback configuration is confusing, leading to missing user data in sessions, broken redirects, or auth loops",
+      "assumption_violated": "NextAuth's default configuration handles common auth flows without extensive callback customization",
+      "resolution": "Explicitly configure session and jwt callbacks. Always test the full auth flow including edge cases (expired tokens, revoked access). Consider Clerk for simpler auth needs.",
+      "severity": "medium",
+      "frequency": 45
+    },
+    {
+      "id": "nextauth-v5-migration-breakage",
+      "category": "compatibility",
+      "tags": ["nextauth", "migration", "breaking-changes", "v5"],
+      "description": "Migration from NextAuth v4 to v5 (Auth.js) breaks existing auth implementations due to API changes",
+      "assumption_violated": "Upgrading NextAuth is straightforward and well-documented",
+      "resolution": "Pin to v4 if auth is working. If migrating, follow the migration guide line by line. Do not attempt to upgrade and add features simultaneously.",
+      "severity": "high",
+      "frequency": 19
+    },
+    {
+      "id": "server-actions-error-handling",
+      "category": "dx",
+      "tags": ["server-actions", "error-handling", "app-router"],
+      "description": "Server Actions swallow errors or produce unhelpful error messages, making debugging difficult",
+      "assumption_violated": "Server Actions handle errors similarly to regular API routes with clear error responses",
+      "resolution": "Wrap server actions in try-catch. Return structured error objects. Use useFormState for form-specific error handling. Consider tRPC for complex mutation flows that need detailed error reporting.",
+      "severity": "medium",
+      "frequency": 31
+    },
+    {
+      "id": "supabase-realtime-scale",
+      "category": "scaling",
+      "tags": ["supabase", "realtime", "websockets", "scaling"],
+      "description": "Supabase Realtime struggles with high-frequency updates or large payloads, especially with complex CRDT sync",
+      "assumption_violated": "Supabase Realtime channels can handle arbitrary real-time sync workloads",
+      "resolution": "Add a dedicated sync service between your CRDT library and Supabase. Consider Liveblocks or PartyKit for collaboration features. Use Supabase Realtime only for low-frequency notifications.",
+      "severity": "high",
+      "frequency": 12
+    },
+    {
+      "id": "stripe-webhook-reliability",
+      "category": "data-loss",
+      "tags": ["stripe", "webhooks", "payments", "idempotency"],
+      "description": "Stripe webhook events are missed, processed out of order, or processed multiple times, causing payment state inconsistencies",
+      "assumption_violated": "Stripe webhooks are delivered reliably exactly once and in order",
+      "resolution": "Implement idempotency keys. Store webhook events before processing. Handle out-of-order delivery. Use Stripe's webhook event retrieval as a backup. Verify webhook signatures.",
+      "severity": "high",
+      "frequency": 26
+    },
+    {
+      "id": "vercel-cost-surprise",
+      "category": "business-model",
+      "tags": ["vercel", "pricing", "serverless", "bandwidth", "cost"],
+      "description": "Vercel costs escalate unexpectedly when traffic grows, especially with large assets, frequent serverless invocations, or ISR revalidations",
+      "assumption_violated": "Vercel's free/pro tier pricing scales linearly and predictably with traffic",
+      "resolution": "Monitor function invocations and bandwidth from day one. Use static generation where possible. Optimize images with next/image. Set spending limits. Evaluate self-hosting or Railway at scale breakpoints.",
+      "severity": "medium",
+      "frequency": 18
+    },
+    {
+      "id": "marketplace-cold-start",
+      "category": "business-model",
+      "tags": ["marketplace", "chicken-and-egg", "growth", "supply-demand"],
+      "description": "Two-sided marketplaces fail because they need both supply and demand simultaneously and neither side joins without the other",
+      "assumption_violated": "If I build a marketplace platform, both providers and consumers will adopt it",
+      "resolution": "Launch supply-constrained: onboard providers first in one geographic area or vertical, then market to consumers. Start as a curated directory before adding transactions. Fake supply with manual concierge service initially.",
+      "severity": "high",
+      "frequency": 40
+    },
+    {
+      "id": "saas-invoicing-willingness-to-pay",
+      "category": "business-model",
+      "tags": ["saas", "invoicing", "freelancer", "pricing"],
+      "description": "Standalone invoicing tools for individual freelancers fail because invoicing is infrequent enough that free tools satisfy most users",
+      "assumption_violated": "Freelancers will pay monthly for a dedicated invoicing tool",
+      "resolution": "Bundle invoicing into a broader financial suite (tracking, taxes, expenses). Target agencies rather than individual freelancers. Integrate into platforms where freelancers already work (Upwork, Fiverr) rather than building standalone.",
+      "severity": "high",
+      "frequency": 15
+    }
+  ],
+  "edges": [
+    {"from": "prisma-orm", "to": "prisma-connection-pool-serverless", "type": "caused_by", "confidence": 0.9, "context": "Specifically in serverless environments (Vercel, AWS Lambda, Cloudflare Workers)"},
+    {"from": "vercel-deploy", "to": "prisma-connection-pool-serverless", "type": "caused_by", "confidence": 0.85, "context": "Vercel's serverless model amplifies Prisma's connection issue — each function instance opens new connections"},
+    {"from": "app-router", "to": "rsc-hydration-mismatch", "type": "caused_by", "confidence": 0.8, "context": "Fundamental to the RSC model — not a bug but a misunderstanding of the server/client boundary"},
+    {"from": "vercel-deploy", "to": "vercel-cold-start-latency", "type": "caused_by", "confidence": 0.7, "context": "Inherent to serverless architecture. Worse with large function bundles or infrequent traffic."},
+    {"from": "prisma-orm", "to": "prisma-migration-drift", "type": "caused_by", "confidence": 0.75, "context": "Prisma migrate dev and prisma migrate deploy behave differently. Production schemas with data constraints add complexity."},
+    {"from": "nextauth", "to": "nextauth-callback-confusion", "type": "caused_by", "confidence": 0.85, "context": "The callback system is powerful but the documentation doesn't cover common customization patterns well"},
+    {"from": "nextauth", "to": "nextauth-v5-migration-breakage", "type": "caused_by", "confidence": 0.9, "context": "v4 to v5 migration. If starting new, use v5 directly."},
+    {"from": "server-actions", "to": "server-actions-error-handling", "type": "caused_by", "confidence": 0.8, "context": "Server Actions are new and the error handling patterns are not yet well-established in the ecosystem"},
+    {"from": "supabase", "to": "supabase-realtime-scale", "type": "caused_by", "confidence": 0.7, "context": "Only relevant for high-frequency realtime use cases. Low-frequency notifications work fine."},
+    {"from": "stripe-payments", "to": "stripe-webhook-reliability", "type": "caused_by", "confidence": 0.65, "context": "Not Stripe's fault per se — webhook reliability is a distributed systems problem that many developers underestimate"},
+    {"from": "vercel-deploy", "to": "vercel-cost-surprise", "type": "caused_by", "confidence": 0.6, "context": "Varies dramatically by usage pattern. Static sites rarely hit this. Dynamic apps with many API routes often do."},
+
+    {"from": "prisma-connection-pool-serverless", "to": "vercel-cold-start-latency", "type": "co_occurs", "confidence": 0.7, "context": "Both are serverless-specific issues that tend to appear together"},
+    {"from": "nextauth-callback-confusion", "to": "rsc-hydration-mismatch", "type": "co_occurs", "confidence": 0.5, "context": "Auth state management across the server/client boundary causes both issues simultaneously"},
+
+    {"from": "drizzle-orm", "to": "prisma-connection-pool-serverless", "type": "mitigates", "confidence": 0.7, "context": "Drizzle's lighter connection model reduces but doesn't eliminate serverless connection issues"},
+    {"from": "clerk-auth", "to": "nextauth-callback-confusion", "type": "mitigates", "confidence": 0.9, "context": "Clerk handles auth complexity server-side, avoiding most callback configuration issues"},
+
+    {"from": "prisma-orm", "to": "vercel-deploy", "type": "requires", "confidence": 0.8, "context": "Requires a connection pooler when combined. See prisma-connection-pool-serverless failure."}
+  ],
+  "unexplored": [
+    {
+      "decisions": ["drizzle-orm", "app-router", "cloudflare-pages"],
+      "reason": "Drizzle + App Router has been tried. Drizzle + Cloudflare has been tried. All three together has sparse data.",
+      "potential": "Drizzle's D1 adapter may solve the connection pooling issue entirely on Cloudflare's edge runtime"
+    },
+    {
+      "decisions": ["server-actions", "supabase", "app-router"],
+      "reason": "Server Actions as the sole API layer with Supabase has limited data",
+      "potential": "Server Actions could simplify the Supabase integration pattern by removing the need for API route handlers"
+    },
+    {
+      "decisions": ["trpc", "clerk-auth", "app-router"],
+      "reason": "tRPC + Clerk in App Router has very few data points",
+      "potential": "Clerk's middleware + tRPC's type safety could produce a clean auth + API pattern with fewer failure modes than NextAuth + REST"
+    }
+  ]
+}
